@@ -1,0 +1,32 @@
+{
+  "name": "Secretou - Amigo Secreto",
+  "short_name": "Secretou",
+  "description": "Sorteio de amigo secreto online: cada um puxa o seu papel no próprio celular.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17233f",
+  "theme_color": "#17233f",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icones/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

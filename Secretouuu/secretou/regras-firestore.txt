@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Texto: precisa ser texto e ter no máximo "maximo" letras.
+    function texto(valor, maximo) {
+      return valor is string && valor.size() <= maximo;
+    }
+
+    // Validade (opcional): precisa ser uma data ou vazia.
+    function validadeOk(d) {
+      return !('expireAt' in d) || d.expireAt == null || d.expireAt is timestamp;
+    }
+
+    // Uma sala só é aceita se tiver exatamente os campos esperados e tamanhos razoáveis.
+    function salaValida(d) {
+      return d.keys().hasOnly(['title', 'names', 'assign', 'rules', 'budget', 'date', 'adm', 'removed', 'created', 'expireAt'])
+        && d.names is list && d.names.size() >= 2 && d.names.size() <= 60
+        && d.assign is list && d.assign.size() == d.names.size()
+        && d.rules is list && d.rules.size() <= 40
+        && d.removed is list && d.removed.size() <= 60
+        && texto(d.get('title', ''), 40)
+        && texto(d.get('budget', ''), 20)
+        && texto(d.get('date', ''), 40)
+        && texto(d.get('adm', ''), 64)
+        && (!('expireAt' in d) || d.expireAt is timestamp);
+    }
+
+    match /rooms/{sala} {
+      allow get: if true;       // quem sabe o código abre a sala
+      allow list: if false;     // ninguém consegue listar todas as salas
+      allow create, update: if salaValida(request.resource.data);
+      allow delete: if true;
+
+      match /draws/{id} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['pin', 'at', 'expireAt'])
+          && texto(request.resource.data.pin, 64)
+          && validadeOk(request.resource.data);
+      }
+
+      match /wishes/{id} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['t', 'expireAt'])
+          && texto(request.resource.data.t, 120)
+          && validadeOk(request.resource.data);
+      }
+    }
+  }
+}
