@@ -1,5 +1,5 @@
-const VERSAO = 'secretou-v4';
-const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'manifest.webmanifest', 'icones/icon-192.png', 'icones/icon-512.png'];
+const VERSAO = 'secretou-v5';
+const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'sorteio.mjs', 'manifest.webmanifest', 'icones/icon-192.png', 'icones/icon-512.png'];
 
 self.addEventListener('install', function(evento) {
   evento.waitUntil(caches.open(VERSAO).then(function(cache) {
@@ -11,7 +11,7 @@ self.addEventListener('install', function(evento) {
 self.addEventListener('activate', function(evento) {
   evento.waitUntil(
     caches.keys().then(function(nomes) {
-      return Promise.all(nomes.filter(function(n) { return n !== VERSAO; }).map(function(n) { return caches.delete(n); }));
+      return Promise.all(nomes.filter(function(n) { return n.startsWith('secretou-') && n !== VERSAO; }).map(function(n) { return caches.delete(n); }));
     }).then(function() { return self.clients.claim(); })
   );
 });
@@ -21,12 +21,14 @@ self.addEventListener('fetch', function(evento) {
   if (pedido.method !== 'GET' || new URL(pedido.url).origin !== location.origin) return;
   evento.respondWith(
     fetch(pedido).then(function(resposta) {
-      var copia = resposta.clone();
-      caches.open(VERSAO).then(function(cache) { cache.put(pedido, copia); });
+      if (resposta.ok) {
+        var copia = resposta.clone();
+        evento.waitUntil(caches.open(VERSAO).then(function(cache) { return cache.put(pedido, copia); }));
+      }
       return resposta;
     }).catch(function() {
       return caches.match(pedido).then(function(guardado) {
-        return guardado || caches.match('index.html');
+        return guardado || (pedido.mode === 'navigate' ? caches.match('index.html') : Response.error());
       });
     })
   );
